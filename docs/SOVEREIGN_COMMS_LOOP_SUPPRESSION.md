@@ -1,0 +1,5 @@
+﻿# SOVEREIGN COMMS ENGINE — 3-TIER INBOUND CIRCUIT BREAKER & RECEIPT SUPPRESSION
+- **Module Architecture:** Additive zero-rewrite inbound triage pipeline (`clean_ledger_loops.py` in private operational enclave)
+- **Tier 1 (`INTERNAL_SYSTEM_LOOP`):** Suppresses self-originated and local daemon echoes (`SELF_LOOP_SUPPRESSED_AUTO_ARCHIVED`).
+- **Tier 2 (`NEWSLETTER_FEED`):** Filters RFC `List-Unsubscribe` and `Precedence: bulk/list/junk` broadcasts (`NO_REPLY_AUTO_FILTERED`).
+- **Tier 3 (`AUTOMATED_BOOKING_RECEIPT`):** Suppresses automated scheduling portal receipts (`bookings@`, `noreply@`, `confirmed:` / `booking is confirmed` headers) into WORM audit state `PORTAL_RECEIPT_SUPPRESSED_AUTO_ARCHIVED` without sending redundant auto-acknowledgments, preserving 100% autonomous response bandwidth for real human inquiries.
