@@ -1,5 +1,6 @@
 ﻿# DOD CDAO TRADEWINDS SOLUTIONS MARKETPLACE — TSM FEEDBACK SESSION BRIEFING
-- **Session Date & Time:** Friday, December 18, 2026 @ 09:30 AM CST (25 Minutes | Microsoft Teams)
+- **Session Date & Time:** Friday, December 18, 2026 @ 09:30 AM – 09:55 AM CST (25 Minutes | Microsoft Teams)
+- **ARI / Tradewinds Facilitator:** Ben McMartin (Applied Research Institute — ARI)
 - **Active Queued Docket:** `11-26-4349` (*Project E.B.O.N.Y. v8.0.0: Gold-Standard Final Submission*, Revision 10.0, `Compliant/Queued for Assessment`)
 - **Superseded Docket:** `10-26-4046` (*Closed / Assessed Nov 19, 2026*)
 - **Prime Contractor:** Humphrey Virtual Farms LLC (`CAGE: 1AHA8` | `UEI: S1M4ENLHTDH5`)
@@ -7,7 +8,7 @@
 
 ---
 
-## 25-Minute Executive Call Agenda
+## 25-Minute Executive Call Agenda (With Ben McMartin)
 1. **Minutes 0–3 (Queue Verification):** Confirm active Docket `11-26-4349` (submitted Nov 22, 2026 under Revision 10.0) is in the active assessment queue and decoupled from closed Docket `10-26-4046`.
 2. **Minutes 3–12 (Criterion 1 & 2 Technical Proof Cross-Walk):**
    - **Relay vs. Supervisory Bus Separation:** Dedicated `SEL-751` relays clear local faults in `40–58 ms`; Project E.B.O.N.Y. closes the `70–150+ ms` unauthenticated supervisory `Modbus TCP / DNP3` gap on representative `13.8 kV / 480 V` (`5 MVA`, `104,606 A` fault) microgrids—cutting supervisory `IEEE 1584-2018` arc-flash duration by `84.0%` and `I^2t` let-through by `6.25x`.
