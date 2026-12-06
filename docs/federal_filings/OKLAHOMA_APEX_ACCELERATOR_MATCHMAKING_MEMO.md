@@ -1,4 +1,4 @@
-﻿# MEMORANDUM FOR OKLAHOMA APEX ACCELERATOR COUNSELING & MATCHMAKING
+# MEMORANDUM FOR OKLAHOMA APEX ACCELERATOR COUNSELING & MATCHMAKING
 **TO:** Oklahoma APEX Accelerator Defense Sourcing & Commercialization Directorate  
 **FROM:** Jeffery Humphrey, Founder & CEO (Humphrey Virtual Farms LLC)  
 **CONTRACTOR IDENTIFIERS:** CAGE: 1AHA8 | UEI: S1M4ENLHTDH5  
@@ -9,7 +9,7 @@
 ---
 
 ### 1. PURPOSE & REQUEST FOR PRIORITY MATCHMAKING
-Humphrey Virtual Farms LLC (HVF) formally requests targeted defense procurement matchmaking and priority engagement coordination through the Oklahoma APEX Accelerator program. HVF has achieved a 100% complete procurement baseline, dual-repository technical provenance, and demonstrable Hardware-in-the-Loop (HIL) command capability for **Project E.B.O.N.Y. (Expeditionary Black-Sky Operational Network Yield)**.
+Humphrey Virtual Farms LLC (HVF) formally requests targeted defense procurement matchmaking and priority engagement coordination through the Oklahoma APEX Accelerator program. HVF has achieved a 100% complete procurement baseline, dual-repository technical provenance, and demonstrable Hardware-in-the-Loop (HIL) command capability for **Project E.B.O.N.Y. (Executive Built Operational Networks that Never Yields)**.
 
 We request facilitated introductions and structured pitch coordination with designated acquisition authorities:
 1. **U.S. Army Corps of Engineers (USACE) ERDC:** Broad Agency Announcement (BAA) Contracting Officers and Technical Directors at the Geotechnical & Structures Laboratory (Vicksburg, MS / Tyndall AFB) for Rapid Airfield Damage Recovery (RADR) concrete batching microgrids.

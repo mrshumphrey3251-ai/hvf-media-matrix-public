@@ -1,25 +1,20 @@
 @echo off
-title HVF Sovereign Auto-Daemon
-cd /d [REDACTED-PRIVATE-ROOT]
-
-:: Ensure Ollama offline engine is active
-tasklist /fi "imagename eq ollama.exe" | find /i "ollama.exe" >nul
-if errorlevel 1 (
-    start /min "" ollama serve
+setlocal
+title HVF Sovereign C2 Auto-Launcher
+cd /d "%~dp0"
+where ollama >nul 2>nul
+if %errorlevel% equ 0 (
+    tasklist /fi "imagename eq ollama.exe" | find /i "ollama.exe" >nul
+    if errorlevel 1 start /min "" ollama serve
 )
-
-:: Ensure MediaMTX video stream server is active
-tasklist /fi "imagename eq mediamtx.exe" | find /i "mediamtx.exe" >nul
-if errorlevel 1 (
-    start /min "" [REDACTED-PRIVATE-ROOT]\mediamtx\mediamtx.exe [REDACTED-PRIVATE-ROOT]\mediamtx\mediamtx.yml
+if exist "%~dp0mediamtx.exe" (
+    tasklist /fi "imagename eq mediamtx.exe" | find /i "mediamtx.exe" >nul
+    if errorlevel 1 start /min "" "%~dp0mediamtx.exe"
 )
-
-:: Ensure Streamlit console is active
-tasklist /fi "imagename eq streamlit.exe" | find /i "streamlit.exe" >nul
+netstat -ano | findstr ":8501 " | findstr "LISTENING" >nul
 if errorlevel 1 (
-    start /min "" streamlit run ebony_console_GREEN.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
-    timeout /t 2 >nul
+    start /min "" python -m streamlit run "%~dp0ebony_console_GREEN.py" --server.address 127.0.0.1 --server.port 8501 --server.headless true
+    timeout /t 3 /nobreak >nul
 )
-
-:: Launch Browser
-start http://192.168.1.175:8501
+start "" "http://127.0.0.1:8501"
+endlocal
