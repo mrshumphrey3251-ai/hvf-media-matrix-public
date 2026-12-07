@@ -1,4 +1,4 @@
-"""
+﻿"""
 E.B.O.N.Y. Sovereign Autonomous Email Dispatcher & Executive Travel Autopilot Engine
 Zero-API Autonomous Ingestion, Contextual SMTP Auto-Reply & Return Debrief Auditing
 Entity: Humphrey Virtual Farms LLC | CAGE: 1AHA8 | UEI: S1M4ENLHTDH5
@@ -153,7 +153,7 @@ def generate_autonomous_response(sender: str, subject: str, body: str) -> tuple[
         response = (
             "Thank you for contacting the Executive Office of Humphrey Virtual Farms LLC.\n\n"
             "This transmission has been logged and routed to our Oklahoma Title 61 & Infrastructure Grant Working Group. "
-            "Project Ebony v8.0.0 (DoD CDAO Tradewinds Docket 10-26-4046 [Compliant/Queued for Assessment] | CAGE: 1AHA8 | UEI: S1M4ENLHTDH5) is active. "
+            "Project Ebony v8.0.0 (DoD CDAO Tradewinds Docket 11-26-4349 [Under Assessment] | USACE ERDC CERL CSO Selected #0126 | Disabled, Disadvantaged, Minority-Owned Small Business | CAGE: 1AHA8 | UEI: S1M4ENLHTDH5) is active. "
             "Our executive team will follow up directly on this docket.\n\n"
             "Executive Dispatch // Humphrey Virtual Farms LLC\n"
             "CAGE: 1AHA8 | SAM.gov UEI: S1M4ENLHTDH5 | Bare-Metal Node: HVFNexus"
@@ -344,11 +344,11 @@ def generate_travel_debrief_report() -> str:
         "STATUTORY FRAMEWORK: Oklahoma Title 61 & OK HB 2992 Certified Enclave",
         "-" * 92,
         "EXECUTIVE MACRO-LEVEL SUMMARY WHILE AWAY:",
-        f"• Total Transmissions Ingested:        {total}",
-        f"• Autonomously Answered & Dispatched:  {auto_resolved}",
-        f"• Newsletters & System Loops Archived: {archived_bulk}",
-        f"• Drafts Pending Executive Review:     {drafts_pending}",
-        f"• High-Priority Action Items:          {len(priority_flagged)}",
+        f"â€¢ Total Transmissions Ingested:        {total}",
+        f"â€¢ Autonomously Answered & Dispatched:  {auto_resolved}",
+        f"â€¢ Newsletters & System Loops Archived: {archived_bulk}",
+        f"â€¢ Drafts Pending Executive Review:     {drafts_pending}",
+        f"â€¢ High-Priority Action Items:          {len(priority_flagged)}",
         "-" * 92,
         "PRIORITY ACTION ITEMS REQUIRING DIRECT EXECUTIVE ATTENTION:"
     ]
