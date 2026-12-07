@@ -455,7 +455,7 @@ PAYPAL_PAY_LINK = os.getenv("PAYPAL_PAY_LINK", "https://www.paypal.com/paypalme/
 
 OLLAMA_CHAT_URL = "http://127.0.0.1:11434/api/chat"
 CLOUD_MODEL = "openai/gpt-oss-120b"
-LOCAL_MODEL = "llama3:8b"
+LOCAL_MODEL = os.getenv("EBONY_LOCAL_MODEL", "qwen2.5-coder:latest")
 
 # ==========================================
 # DATABASE & WHITE-LABEL EMPIRE ENGINE
@@ -1041,7 +1041,7 @@ current_cipher = st.session_state.user_session["cipher"]
 
 def query_local_ollama_chat(messages_payload: list) -> str:
     try:
-        res = requests.post(OLLAMA_CHAT_URL, json={"model": LOCAL_MODEL, "messages": messages_payload, "stream": False, "options": {"temperature": 0.0}}, timeout=45)
+        res = requests.post(OLLAMA_CHAT_URL, json={"model": LOCAL_MODEL, "messages": messages_payload, "stream": False, "options": {"temperature": 0.0}}, timeout=int(os.getenv("EBONY_OLLAMA_TIMEOUT", "180")))
         if res.status_code == 200: return sanitize_deterministic_output(res.json().get("message", {}).get("content", ""))
         return f"⚠️ Local Node returned HTTP {res.status_code}."
     except: return "⚠️ Local Engine fault."
@@ -1512,7 +1512,7 @@ elif active_module == "📡 LinkedIn Engine":
                 draft_text = ""
                 if is_online:
                     try:
-                        res = requests.post("http://127.0.0.1:11434/api/chat", json={"model": LOCAL_MODEL, "messages": [{"role": "system", "content": sys_msg}, {"role": "user", "content": dictated_prompt}], "stream": False, "options": {"temperature": 0.0}}, timeout=45)
+                        res = requests.post("http://127.0.0.1:11434/api/chat", json={"model": LOCAL_MODEL, "messages": [{"role": "system", "content": sys_msg}, {"role": "user", "content": dictated_prompt}], "stream": False, "options": {"temperature": 0.0}}, timeout=int(os.getenv("EBONY_OLLAMA_TIMEOUT", "180")))
                         if res.status_code == 200:
                             draft_text = enforce_bare_metal_invariants(sanitize_deterministic_output(res.json().get("message", {}).get("content", "")).strip())
                         else:
