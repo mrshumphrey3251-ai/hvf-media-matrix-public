@@ -16,7 +16,7 @@ COCKPIT_DIR = Path(__file__).resolve().parent
 if str(COCKPIT_DIR) not in sys.path:
     sys.path.insert(0, str(COCKPIT_DIR))
 
-from sovereign_comms import run_dual_core_router
+import ada_voice_module
 
 # Modular test battery: add future accuracy & superiority checks here
 TEST_BATTERY = [
@@ -105,7 +105,7 @@ def run_burnin(duration_minutes: int = 60, interval_seconds: int = 300) -> int:
         cycle += 1
         t0 = time.time()
         try:
-            reply, _ = run_dual_core_router(test_case["prompt"], raw_history=[], mode="offline")
+            reply = ada_voice_module.dispatch_neural_llm(test_case["prompt"])
         except Exception as exc:
             reply = f"RUNNER_EXCEPTION: {exc}"
         latency = round(time.time() - t0, 2)
