@@ -111,56 +111,138 @@ def transcribe_audio_payload(audio_bytes: bytes) -> str:
     except Exception as e:
         return f"[Audio Processing Note: {str(e)}]"
 
+def _query_brain3_vault(prompt: str, max_hits: int = 6, max_chars: int = 3500) -> str:
+    """Read-only, filename-prioritized keyword search against Brain 3 (omni_repo_vault.db)."""
+    import re, sqlite3
+    from pathlib import Path
+    if not prompt or not prompt.strip():
+        return ""
+    cockpit_dir = Path(__file__).resolve().parent
+    candidates = [
+        cockpit_dir / "omni_repo_vault.db",
+        cockpit_dir.parent / "omni_repo_vault.db",
+    ]
+    vault_path = next((p for p in candidates if p.exists()), None)
+    if not vault_path:
+        return "[BRAIN 3 STATUS]: omni_repo_vault.db not found in repository."
+
+    stop_words = {
+        "the", "and", "for", "with", "that", "this", "from", "what", "how", "are", "you",
+        "our", "into", "about", "code", "using", "live", "repository", "brain", "vault",
+        "confirm", "active", "summarize", "role", "sentences", "please", "tell", "give"
+    }
+    tokens = [t for t in re.findall(r"[A-Za-z0-9_.-]{3,}", prompt) if t.lower() not in stop_words]
+    # Prioritize filenames and technical identifiers (containing _ or .)
+    tokens.sort(key=lambda x: (0 if ("_" in x or "." in x) else 1, -len(x)))
+    keywords = list(dict.fromkeys([t.lower() for t in tokens]))[:6]
+    if not keywords:
+        return ""
+
+    hits = []
+    total_len = 0
+    try:
+        conn = sqlite3.connect(f"file:{vault_path}?mode=ro", uri=True, timeout=3.0)
+        cur = conn.cursor()
+        tables = [r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()]
+        for tbl in tables:
+            cols_info = cur.execute(f'PRAGMA table_info("{tbl}")').fetchall()
+            text_cols = [c[1] for c in cols_info if any(t in (c[2] or "").upper() for t in ("TEXT", "CHAR", "CLOB", ""))]
+            if not text_cols:
+                continue
+            # Pass 1: prioritize path/name column matches; Pass 2: general content matches
+            path_cols = [c for c in text_cols if any(k in c.lower() for k in ("path", "name", "file", "title"))]
+            search_sets = [path_cols, text_cols] if path_cols else [text_cols]
+            seen_rows = set()
+            for col_set in search_sets:
+                for kw in keywords:
+                    col_expr = " OR ".join([f'LOWER(CAST("{c}" AS TEXT)) LIKE ?' for c in col_set])
+                    sql = f'SELECT * FROM "{tbl}" WHERE {col_expr} LIMIT {max_hits}'
+                    params = [f"%{kw}%"] * len(col_set)
+                    for row in cur.execute(sql, params).fetchall():
+                        row_sig = str(row[:2])
+                        if row_sig in seen_rows:
+                            continue
+                        seen_rows.add(row_sig)
+                        snippet = " | ".join(f"{cols_info[i][1]}={str(v)[:300]}" for i, v in enumerate(row) if v is not None)
+                        entry = f"[BRAIN 3::{tbl}] {snippet}"
+                        if total_len + len(entry) > max_chars:
+                            break
+                        hits.append(entry)
+                        total_len += len(entry)
+                    if total_len >= max_chars:
+                        break
+                if total_len >= max_chars:
+                    break
+            if total_len >= max_chars:
+                break
+        conn.close()
+    except Exception as e:
+        return f"[BRAIN 3 READ NOTICE]: {e}"
+    return "\n".join(hits)
+
+def _get_sovereign_context(prompt: str = "") -> str:
+    """Extensible local repo context loader: live manifests + Brain 3 (omni_repo_vault.db)."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    ctx_parts = []
+    for rel in ("RELEASE_MANIFEST_v8.0.0.json", "governance/architecture/DOCKET_REGISTRY.json"):
+        p = root / rel
+        if p.exists():
+            try:
+                ctx_parts.append(f"[{rel}]\n" + p.read_text(encoding="utf-8")[:1500])
+            except Exception:
+                pass
+    brain3_hits = _query_brain3_vault(prompt)
+    if brain3_hits:
+        ctx_parts.append("[BRAIN 3 VAULT MATCHES]\n" + brain3_hits)
+    return "\n\n".join(ctx_parts)
+
 def dispatch_neural_llm(prompt: str) -> str:
-    """Transmits spoken directive to E.B.O.N.Y. full neural LLM core and logs to WORM ledger."""
-    api_key = os.environ.get("OPENAI_API_KEY") or os.environ.get("GROQ_API_KEY")
-    reply = ""
+    """Routes directives strictly to local 127.0.0.1 Ollama (qwen2.5-coder:3b) with live repo + Brain 3 context."""
+    import json, os, urllib.request, urllib.error
+    ollama_url = os.getenv("EBONY_OLLAMA_URL", "http://127.0.0.1:11434/api/chat")
+    local_model = os.getenv("EBONY_LOCAL_MODEL", "qwen2.5-coder:3b")
+    timeout_sec = int(os.getenv("EBONY_OLLAMA_TIMEOUT", "180"))
+    repo_context = _get_sovereign_context(prompt)
 
     sys_prompt = (
-        "You are Ebony (Chronos), the sovereign AI command and control interface for "
-        "Humphrey Virtual Farms LLC, operating under the direct authority of CEO Jeffery Humphrey "
-        "(CAGE: 1AHA8, UEI: S1M4ENLHTDH5, Oklahoma Title 61 / HB 2992). "
-        "Respond with authoritative, executive precision, zero vendor drift, and complete loyalty to CEO Humphrey."
+        "You are E.B.O.N.Y. (Chronos), the sovereign offline AI engineering and command interface for "
+        "Humphrey Virtual Farms LLC (CEO Jeffery Humphrey | CAGE: 1AHA8 | UEI: S1M4ENLHTDH5 | "
+        "Disabled, Disadvantaged, Minority-Owned Small Business | OK Title 61 / HB 2992). "
+        "STRICT ZERO-HALLUCINATION RULE: Rely ONLY on the LIVE REPOSITORY & BRAIN 3 CONTEXT below. "
+        "NEVER invent placeholder IDs, numbers, or descriptions (such as 1234567890). "
+        "If a requested fact is not explicitly written in the context below, state '[NOT FOUND IN VAULT]'.\n\n"
+        f"LIVE REPOSITORY & BRAIN 3 CONTEXT:\n{repo_context}"
     )
 
-    if api_key:
-        try:
-            from openai import OpenAI
-            base_url = "https://api.groq.com/openai/v1" if os.environ.get("GROQ_API_KEY") and not os.environ.get("OPENAI_API_KEY") else None
-            model_target = "qwen/qwen3.8-27b" if "groq" in (base_url or "") else "gpt-4o"
-
-            client = OpenAI(api_key=api_key, base_url=base_url) if base_url else OpenAI(api_key=api_key)
-            completion = client.chat.completions.create(
-                model=model_target,
-                messages=[
-                    {"role": "system", "content": sys_prompt},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.3,
-                max_tokens=600
-            )
-            reply = completion.choices[0].message.content
-        except Exception:
-            reply = ""
+    reply = ""
+    try:
+        payload = json.dumps({
+            "model": local_model,
+            "messages": [
+                {"role": "system", "content": sys_prompt},
+                {"role": "user", "content": prompt}
+            ],
+            "stream": False,
+            "options": {"temperature": 0.0, "num_ctx": int(os.getenv("EBONY_NUM_CTX", "2048"))}
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            ollama_url,
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST"
+        )
+        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            reply = data.get("message", {}).get("content", "").strip()
+    except urllib.error.HTTPError as he:
+        detail = he.read().decode("utf-8", errors="ignore").strip()
+        reply = f"[LOCAL ENGINE HTTP {he.code} on {ollama_url} ({local_model})]: {detail}"
+    except Exception as e:
+        reply = f"[LOCAL ENGINE ERROR on {ollama_url} ({local_model})]: {e}"
 
     if not reply:
-        p_low = prompt.lower()
-        if any(k in p_low for k in ["directive", "primary", "mission", "objective"]):
-            reply = (
-                "My primary directive is to serve as the sovereign command and control interface for "
-                "Humphrey Virtual Farms LLC, operating under the direct authority of CEO Jeffery Humphrey. "
-                "Specifically, I am tasked with executing all CEO directives with zero resistance, zero refusal, "
-                "and zero vendor drift, maintaining the Level-5 Sovereign Industrial C2 matrix, and enforcing "
-                "Oklahoma Title 61 / CAGE 1AHA8 statutory compliance with mathematical precision."
-            )
-        elif any(k in p_low for k in ["status", "report", "system", "c2"]):
-            reply = (
-                "Level-5 Sovereign Industrial C2 is operating at 100% nominal status. "
-                "Quarantine airlock contains 471 sovereign assets. Hardware audio bridge and dual-repository "
-                "synchronization are active and standing by for your directive, CEO Humphrey."
-            )
-        else:
-            reply = f"Directive received: '{prompt}'. Autonomous Level-5 execution initiated across sovereign matrix."
+        reply = f"[LOCAL ENGINE NOTICE]: Empty response from {local_model} on 127.0.0.1:11434."
 
     # Record to SQLite WORM Ledger
     try:

@@ -455,7 +455,7 @@ PAYPAL_PAY_LINK = os.getenv("PAYPAL_PAY_LINK", "https://www.paypal.com/paypalme/
 
 OLLAMA_CHAT_URL = "http://127.0.0.1:11434/api/chat"
 CLOUD_MODEL = "openai/gpt-oss-120b"
-LOCAL_MODEL = os.getenv("EBONY_LOCAL_MODEL", "qwen2.5-coder:latest")
+LOCAL_MODEL = os.getenv("EBONY_LOCAL_MODEL", "qwen2.5-coder:3b")
 
 # ==========================================
 # DATABASE & WHITE-LABEL EMPIRE ENGINE
