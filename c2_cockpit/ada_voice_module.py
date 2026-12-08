@@ -111,6 +111,22 @@ def transcribe_audio_payload(audio_bytes: bytes) -> str:
     except Exception as e:
         return f"[Audio Processing Note: {str(e)}]"
 
+def _verify_python_code_blocks(reply: str) -> str:
+    """Modular AST syntax gate: validates every fenced Python block before returning to CEO."""
+    import ast, re
+    blocks = re.findall(r"```python\s*\n(.*?)```", reply, flags=re.DOTALL | re.IGNORECASE)
+    if not blocks:
+        return reply
+    errors = []
+    for idx, code in enumerate(blocks, start=1):
+        try:
+            ast.parse(code)
+        except SyntaxError as se:
+            errors.append(f"Block {idx} Line {se.lineno}: {se.msg}")
+    if errors:
+        return reply + "\n\n[SYNTAX GATE: FAIL] " + " | ".join(errors)
+    return reply + f"\n\n[SYNTAX GATE: PASS ? {len(blocks)} Python block(s) AST-verified]"
+
 def _query_brain3_vault(prompt: str, max_hits: int = 6, max_chars: int = 3500) -> str:
     """Read-only, filename-prioritized keyword search against Brain 3 (omni_repo_vault.db)."""
     import re, sqlite3
@@ -246,6 +262,8 @@ def dispatch_neural_llm(prompt: str) -> str:
 
     if not reply:
         reply = f"[LOCAL ENGINE NOTICE]: Empty response from {local_model} on 127.0.0.1:11434."
+
+    reply = _verify_python_code_blocks(reply)
 
     # Record to SQLite WORM Ledger
     try:

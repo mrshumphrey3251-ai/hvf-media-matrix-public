@@ -91,3 +91,5 @@ c2_cockpit/logs/*.json
 
 # Whitelist Project E.B.O.N.Y. Executive Briefing Audio Tracks
 !c2_cockpit/presentations/audio/*.wav
+*.db-shm
+*.db-wal
