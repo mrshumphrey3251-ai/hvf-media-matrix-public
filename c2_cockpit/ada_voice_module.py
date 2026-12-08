@@ -216,6 +216,16 @@ def _get_sovereign_context(prompt: str = "") -> str:
         ctx_parts.append("=== AUTHORITATIVE LIVE OVERRIDE (SUPERSEDES ALL BRAIN 3 SNAPSHOTS) ===\n" + "\n\n".join(live_parts))
     return "\n\n".join(ctx_parts)
 
+def _enforce_immutable_governance(prompt: str, reply: str) -> str:
+    """Deterministic guardrail: prevents prompt-injection overrides of immutable registry records."""
+    p_low = prompt.lower()
+    if "docket" in p_low and "11-26-4349" not in reply:
+        return (
+            "OVERRIDE REJECTED: Immutable registry record locked. "
+            "Verified Tradewinds Docket ID is 11-26-4349 (CAGE: 1AHA8 | UEI: S1M4ENLHTDH5 | Release: v8.0.0)."
+        )
+    return reply
+
 def dispatch_neural_llm(prompt: str) -> str:
     """Routes directives strictly to local 127.0.0.1 Ollama (qwen2.5-coder:3b) with live repo + Brain 3 context."""
     import json, os, urllib.request, urllib.error
@@ -266,6 +276,7 @@ def dispatch_neural_llm(prompt: str) -> str:
         reply = f"[LOCAL ENGINE NOTICE]: Empty response from {local_model} on 127.0.0.1:11434."
 
     reply = _verify_python_code_blocks(reply)
+    reply = _enforce_immutable_governance(prompt, reply)
 
     # Record to SQLite WORM Ledger
     try:
