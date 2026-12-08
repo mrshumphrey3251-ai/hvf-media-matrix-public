@@ -181,20 +181,23 @@ def _query_brain3_vault(prompt: str, max_hits: int = 6, max_chars: int = 3500) -
     return "\n".join(hits)
 
 def _get_sovereign_context(prompt: str = "") -> str:
-    """Extensible local repo context loader: live manifests + Brain 3 (omni_repo_vault.db)."""
+    """Extensible local repo context loader: Brain 3 first, live manifests last as authoritative override."""
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
     ctx_parts = []
+    brain3_hits = _query_brain3_vault(prompt, max_hits=4, max_chars=1800)
+    if brain3_hits:
+        ctx_parts.append("[BRAIN 3 HISTORICAL VAULT MATCHES]\n" + brain3_hits)
+    live_parts = []
     for rel in ("RELEASE_MANIFEST_v8.0.0.json", "governance/architecture/DOCKET_REGISTRY.json"):
         p = root / rel
         if p.exists():
             try:
-                ctx_parts.append(f"[{rel}]\n" + p.read_text(encoding="utf-8")[:1500])
+                live_parts.append(f"[{rel}]\n" + p.read_text(encoding="utf-8")[:1500])
             except Exception:
                 pass
-    brain3_hits = _query_brain3_vault(prompt)
-    if brain3_hits:
-        ctx_parts.append("[BRAIN 3 VAULT MATCHES]\n" + brain3_hits)
+    if live_parts:
+        ctx_parts.append("=== AUTHORITATIVE LIVE OVERRIDE (SUPERSEDES ALL BRAIN 3 SNAPSHOTS) ===\n" + "\n\n".join(live_parts))
     return "\n\n".join(ctx_parts)
 
 def dispatch_neural_llm(prompt: str) -> str:
