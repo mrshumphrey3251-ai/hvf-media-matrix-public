@@ -163,7 +163,8 @@ def run_dual_core_router(prompt: str, raw_history=None, mode: str = "offline"):
 
     # Sovereign Fortress Path: Bare-metal local silicon when Offline or upon network failover
     if not response_text:
-        response_text = hvf_brain3_c2.query_local_ollama(clean_prompt, mode=mode)
+        import ada_voice_module
+        response_text = ada_voice_module.dispatch_neural_llm(clean_prompt)
         active_core = "SOVEREIGN_BARE_METAL_LOCAL"
 
     latency = round(time.time() - start_time, 2)
