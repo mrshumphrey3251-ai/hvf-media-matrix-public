@@ -21,7 +21,7 @@ BASE_DIR = Path("[REDACTED-PRIVATE-ROOT]")
 VAULT_DB = BASE_DIR / "hvf_memory_vault.db"
 LEDGER_DB = BASE_DIR / "c2_cockpit" / "matrix_ledger.db"
 
-ACTIVE_MODEL = "qwen2.5-coder:latest"
+ACTIVE_MODEL = "qwen2.5-coder:3b"
 _LAST_HW_CHECK = 0.0
 _CACHED_HW = None
 

@@ -114,7 +114,7 @@ if %errorlevel% equ 0 (
 ) else (
     echo [!] Notice: Ollama daemon is not running on localhost:11434.
     echo [*] If using 100% Offline Air-Gap mode on Tuesday, install Ollama and run:
-    echo     ollama run qwen2.5-coder:latest
+    echo     ollama run qwen2.5-coder:3b
 )
 
 echo.
