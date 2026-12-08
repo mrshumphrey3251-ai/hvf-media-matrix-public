@@ -93,3 +93,5 @@ c2_cockpit/logs/*.json
 !c2_cockpit/presentations/audio/*.wav
 *.db-shm
 *.db-wal
+
+c2_cockpit/ebony_license.json

@@ -111,14 +111,19 @@ def query_local_ollama(directive: str, mode: str = "offline") -> str:
         return f"HARDWARE INFERENCE FAULT: Local bare-metal engine failed on '{ACTIVE_MODEL}'. Details: {e}"
 
 def dispatch_query(directive: str, *args, **kwargs) -> dict:
-    mode = kwargs.get("mode", "offline")
-    reply = query_local_ollama(directive, mode=mode)
+    """Routes browser console directives through ada_voice_module (Brain 3 + Live Manifests + AST Gate)."""
+    try:
+        import sys
+        from pathlib import Path
+        cockpit_dir = str(Path(__file__).resolve().parent)
+        if cockpit_dir not in sys.path:
+            sys.path.insert(0, cockpit_dir)
+        import ada_voice_module
+        reply = ada_voice_module.dispatch_neural_llm(directive)
+    except Exception as e:
+        reply = f"HARDWARE INFERENCE FAULT: Local bare-metal engine failed on '{ACTIVE_MODEL}'. Details: {e}"
     return {
         "status": "SUCCESS" if not reply.startswith("HARDWARE INFERENCE FAULT") else "ERROR",
         "reply": reply,
         "engine": "SOVEREIGN_AUTHENTIC_LOCAL",
-        "timestamp": datetime.utcnow().isoformat()
     }
-
-def query(directive: str, mode: str = "offline") -> str:
-    return query_local_ollama(directive, mode=mode)
