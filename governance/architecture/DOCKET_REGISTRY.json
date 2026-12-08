@@ -1,19 +1,19 @@
 ﻿{
-  "schema_version": "8.0.0-forward-compatible",
-  "contractor": "Humphrey Virtual Farms LLC",
+  "organization": "Humphrey Virtual Farms LLC",
+  "ceo": "Jeffery Humphrey",
   "cage_code": "1AHA8",
   "uei": "S1M4ENLHTDH5",
-  "active_docket": {
-    "docket_id": "11-26-4349",
-    "prior_docket_id": "9-26-3703",
-    "status": "Received - Undergoing Compliance Review",
-    "compliance_review_email_verified": true,
-    "official_sender": "success@tradewindai.com",
-    "submitted_date": "2026-10-27",
-    "readiness_level": "TRL 4",
-    "classification": "Laboratory Software Emulation Testbed & Mathematical Proof-of-Concept",
-    "merkle_root": "d65049efcf06298f84d41436131794fc3cc5607873a2a596b5ad355f6ee67ccb",
-    "proposed_ota": "$1.485M 12-Month Phase-1 Prototype OTA under 10 U.S.C. 4022",
-    "data_rights": "DFARS 252.227-7018 (100% Small Business Background IP Retained)"
-  }
+  "statutory_compliance": "Oklahoma Title 61 / HB 2992",
+  "system_name": "Project E.B.O.N.Y. v8.0.0",
+  "active_dockets": {
+    "tradewinds_active_docket_id": "11-26-4349",
+    "erdc_selection_id": "ERDC #0126",
+    "status": "ACTIVE_PRIMARY"
+  },
+  "superseded_dockets": [
+    {
+      "docket_id": "10-26-4046",
+      "status": "SUPERSEDED_BY_11-26-4349"
+    }
+  ]
 }
