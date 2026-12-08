@@ -95,3 +95,4 @@ c2_cockpit/logs/*.json
 *.db-wal
 
 c2_cockpit/ebony_license.json
+c2_cockpit/stress_test_report.jsonl
