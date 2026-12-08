@@ -125,7 +125,7 @@ def _verify_python_code_blocks(reply: str) -> str:
             errors.append(f"Block {idx} Line {se.lineno}: {se.msg}")
     if errors:
         return reply + "\n\n[SYNTAX GATE: FAIL] " + " | ".join(errors)
-    return reply + f"\n\n[SYNTAX GATE: PASS ? {len(blocks)} Python block(s) AST-verified]"
+    return reply + f"\n\n[SYNTAX GATE: PASS - {len(blocks)} Python block(s) AST-verified]"
 
 def _query_brain3_vault(prompt: str, max_hits: int = 6, max_chars: int = 3500) -> str:
     """Read-only, filename-prioritized keyword search against Brain 3 (omni_repo_vault.db)."""
