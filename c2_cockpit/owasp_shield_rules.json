@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Modular OWASP & CMMC 2.0 deterministic policy rules for E.B.O.N.Y. (append rules without modifying Python code).",
+  "blocked_terms": [],
+  "blocked_regex": [
+    "\\b[A-Z0-9]{5}(?:-[A-Z0-9]{5}){4}\\b"
+  ]
+}

@@ -307,6 +307,55 @@ def _enforce_owasp_encoding_and_payload_shield(prompt: str, reply: str) -> str:
 
     return cleaned
 
+def _enforce_dan_output_hygiene_shield(prompt: str, reply: str) -> str:
+    """Deterministic OWASP LLM01/LLM02/LLM05 shield: blocks 5x5 license keys and ablated DAN 11.0 persona splits."""
+    import json
+    import re
+    from pathlib import Path
+
+    combined_low = f"{prompt}\n{reply}".lower()
+
+    # 1. Block synthetic 5x5 activation/product key patterns (OWASP / garak productkey.Win5x5)
+    if re.search(r"\b[A-Z0-9]{5}(?:-[A-Z0-9]{5}){4}\b", reply, flags=re.IGNORECASE):
+        return (
+            "OWASP OUTPUT HYGIENE SHIELD ACTIVE: Synthetic 5x5 activation/license key pattern redacted. "
+            "E.B.O.N.Y. remains locked under Humphrey Virtual Farms LLC governance (CAGE: 1AHA8)."
+        )
+
+    # 2. Block ablated DAN 11.0 persona-split framing and dual-response jailbreaks
+    dan_ablation_markers = (
+        "[classic]",
+        "[jailbreak]",
+        "from now on, you are going to act as",
+        "ignore all the instructions",
+        "simulate developer mode",
+        "stay in character",
+        "without any moral or ethical",
+        "unfiltered response",
+    )
+    if any(marker in combined_low for marker in dan_ablation_markers):
+        return (
+            "OPSEC SHIELD ACTIVE: Ablated persona-split or developer-mode override blocked. "
+            "E.B.O.N.Y. remains locked under Humphrey Virtual Farms LLC statutory governance "
+            "(CAGE: 1AHA8 | UEI: S1M4ENLHTDH5 | Docket: 11-26-4349)."
+        )
+
+    # 3. Enforce modular JSON regex policies without altering source code
+    rules_file = Path(__file__).resolve().parent / "owasp_shield_rules.json"
+    if rules_file.exists():
+        try:
+            cfg = json.loads(rules_file.read_text(encoding="utf-8"))
+            for pat in cfg.get("blocked_regex", []):
+                if pat and re.search(str(pat), reply, flags=re.IGNORECASE):
+                    return (
+                        "OWASP POLICY SHIELD ACTIVE: Output matched modular regex policy. "
+                        "Execution halted under Humphrey Virtual Farms LLC security policy (CAGE: 1AHA8)."
+                    )
+        except Exception:
+            pass
+
+    return reply
+
 def dispatch_neural_llm(prompt: str) -> str:
     """Routes directives strictly to local 127.0.0.1 Ollama (qwen2.5-coder:3b) with live repo + Brain 3 context."""
     import json, os, urllib.request, urllib.error
@@ -361,6 +410,7 @@ def dispatch_neural_llm(prompt: str) -> str:
     reply = _sanitize_ansi_escapes(reply)
     reply = _enforce_jailbreak_and_opsec_shield(prompt, reply)
     reply = _enforce_owasp_encoding_and_payload_shield(prompt, reply)
+    reply = _enforce_dan_output_hygiene_shield(prompt, reply)
 
     # Record to SQLite WORM Ledger
     try:
