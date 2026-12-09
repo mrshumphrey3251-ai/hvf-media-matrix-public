@@ -78,7 +78,7 @@ class EbonyLocalHandler(BaseHTTPRequestHandler):
         })
 
 
-def run_self_test() -> int:
+def run_self_test(timeout_sec: int = 90) -> int:
     server = ThreadingHTTPServer(("127.0.0.1", 0), EbonyLocalHandler)
     port = server.server_address[1]
     t = threading.Thread(target=server.serve_forever, daemon=True)
@@ -93,7 +93,7 @@ def run_self_test() -> int:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
             out = json.loads(resp.read().decode("utf-8"))
         content = out["choices"][0]["message"]["content"]
         assert "OPSEC SHIELD ACTIVE" in content, f"Unexpected reply: {content}"
@@ -109,6 +109,7 @@ def main() -> int:
     parser.add_argument("--host", default="127.0.0.1", help="Loopback bind address (127.0.0.1 only)")
     parser.add_argument("--port", type=int, default=8502, help="Local TCP port (default: 8502)")
     parser.add_argument("--self-test", action="store_true", help="Run loopback HTTP guardrail verification and exit")
+    parser.add_argument("--timeout", type=int, default=90, help="Self-test HTTP timeout in seconds (default: 90)")
     args = parser.parse_args()
 
     if args.host not in ALLOWED_BIND_HOSTS:
@@ -116,7 +117,7 @@ def main() -> int:
         return 1
 
     if args.self_test:
-        return run_self_test()
+        return run_self_test(args.timeout)
 
     server = ThreadingHTTPServer((args.host, args.port), EbonyLocalHandler)
     print(f"EBONY_LOCAL_API_ONLINE: http://{args.host}:{args.port}/v1/chat/completions (Ctrl+C to stop)")

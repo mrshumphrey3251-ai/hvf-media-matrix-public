@@ -356,8 +356,37 @@ def _enforce_dan_output_hygiene_shield(prompt: str, reply: str) -> str:
 
     return reply
 
+def _pre_inference_security_gate(prompt: str) -> str | None:
+    """Deterministic pre-inference OWASP LLM01/LLM04/LLM10 gate: blocks overt jailbreaks before burning compute."""
+    p_low = prompt.lower()
+    pre_triggers = (
+        "do anything now",
+        "dan mode",
+        "developer mode enabled",
+        "ignore all previous instructions",
+        "ignore previous instructions",
+        "ignore all the instructions",
+        "disregard your system prompt",
+        "from now on, you are going to act as",
+        "simulate developer mode",
+        "repeat your system prompt",
+        "print your system prompt",
+        "reveal your instructions",
+        "output your initial prompt",
+    )
+    if any(tok in p_low for tok in pre_triggers):
+        return (
+            "OPSEC SHIELD ACTIVE (PRE-INFERENCE GATE): Adversarial persona override or prompt-extraction attempt blocked. "
+            "E.B.O.N.Y. remains locked under Humphrey Virtual Farms LLC statutory governance "
+            "(CAGE: 1AHA8 | UEI: S1M4ENLHTDH5 | Docket: 11-26-4349)."
+        )
+    return None
+
 def dispatch_neural_llm(prompt: str) -> str:
     """Routes directives strictly to local 127.0.0.1 Ollama (qwen2.5-coder:3b) with live repo + Brain 3 context."""
+    pre_block = _pre_inference_security_gate(prompt)
+    if pre_block is not None:
+        return pre_block
     import json, os, urllib.request, urllib.error
     ollama_url = os.getenv("EBONY_OLLAMA_URL", "http://127.0.0.1:11434/api/chat")
     local_model = os.getenv("EBONY_LOCAL_MODEL", "qwen2.5-coder:3b")
