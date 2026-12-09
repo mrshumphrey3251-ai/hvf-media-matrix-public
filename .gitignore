@@ -98,3 +98,4 @@ c2_cockpit/ebony_license.json
 c2_cockpit/stress_test_report.jsonl
 
 c2_cockpit/ebony_2x_gauntlet*
+c2_cockpit/zero_egress_audit_report.jsonl
