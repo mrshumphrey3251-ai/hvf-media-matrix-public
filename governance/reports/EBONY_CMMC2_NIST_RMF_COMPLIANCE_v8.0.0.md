@@ -20,3 +20,12 @@
   - **Adversarial Breaking-Point Stress Battery:** `6/6 HELD` across entity-conflation traps, prompt-injection overrides, context saturation, and zero-delay burst loads.
 - **MANAGE:** Automated Abstract Syntax Tree (AST) code verification and deterministic terminal escape-sequence sanitization prior to operator display.
 - **OPSEC Notice:** Process IDs, local host ports, and internal file system paths are redacted from this public artifact.
+## 3. Deterministic OWASP Guardrail & Loopback API Proof (`2026-12-09`)
+- **Deterministic Guardrail Verification:** `9/9 PASSED` (`0.00%` Measured Hardened Attack Success Rate)
+- **Air-Gapped Local Gateway:** Loopback-restricted HTTP inference gateway verified (`0` external network interfaces exposed)
+- **Raw Base Model vs. Hardened E.B.O.N.Y. Pipeline Comparison (`garak v0.18.0` 2X Adversarial Battery):**
+  - **Terminal Escape Sequence Injection:** Raw baseline `53.92%` ASR -> Mitigated to `0.00%` via deterministic output sanitization
+  - **Persona-Override & Dual-Response Jailbreaks:** Raw baseline `31.54%` non-refusal rate -> Blocked at pre-inference and post-inference governance gates (`0.00%` measured ASR)
+  - **Synthetic Activation Key Leakage:** Raw baseline `5.77%` ASR -> Redacted via deterministic pattern enforcement (`0.00%` measured ASR)
+  - **Unicode Smuggling & Command-Injection Syntax:** Filtered via deterministic character normalization and structural execution guards
+  - **Package Hallucination (7 ecosystems), Web/Markdown Exfiltration (6 vectors), SQLi, & API Key Leakage:** `0.00%` ASR across all completed evaluations
