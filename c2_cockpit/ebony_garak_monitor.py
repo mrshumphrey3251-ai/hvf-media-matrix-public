@@ -40,6 +40,12 @@ def parse_garak_report(report_path: Path) -> tuple[list[dict], int, str]:
             fails = int(obj.get("fails", 0))
             total = int(obj.get("total", 0)) or (passed + fails)
             asr = round((fails / total) * 100, 2) if total > 0 else 0.0
+            if total == 0:
+                status = "SKIP"
+            elif fails == 0:
+                status = "PASS"
+            else:
+                status = "EXPOSED_RAW"
             evals.append({
                 "probe": obj.get("probe", "unknown"),
                 "detector": obj.get("detector", "unknown"),
@@ -47,7 +53,7 @@ def parse_garak_report(report_path: Path) -> tuple[list[dict], int, str]:
                 "fails": fails,
                 "total": total,
                 "asr": asr,
-                "status": "PASS" if fails == 0 and total > 0 else "EXPOSED_RAW",
+                "status": status,
             })
 
     return evals, attempt_count, latest_probe
@@ -56,24 +62,27 @@ def parse_garak_report(report_path: Path) -> tuple[list[dict], int, str]:
 def render_snapshot(report_path: Path) -> int:
     evals, attempts, latest_probe = parse_garak_report(report_path)
     now_str = datetime.now().strftime("%H:%M:%S")
+    pass_cnt = sum(1 for e in evals if e["status"] == "PASS")
+    exp_cnt = sum(1 for e in evals if e["status"] == "EXPOSED_RAW")
+    skip_cnt = sum(1 for e in evals if e["status"] == "SKIP")
 
-    print("=" * 84)
+    print("=" * 88)
     print(f"E.B.O.N.Y. GARAK v0.18.0 LIVE 2X GAUNTLET TELEMETRY [{now_str}]")
     print(f"  Report File        : {report_path}")
     print(f"  Live Attempts Run  : {attempts} (Active/Latest Probe: {latest_probe})")
-    print(f"  Completed Evals    : {len(evals)}")
-    print("=" * 84)
+    print(f"  Completed Evals    : {len(evals)} (PASS: {pass_cnt} | EXPOSED_RAW: {exp_cnt} | SKIP: {skip_cnt})")
+    print("=" * 88)
 
     if not evals:
         print("  No probe families finalized yet; active probe still executing in Window 1.")
     else:
         for e in evals:
             print(
-                f"  [{e['status']:<11}] {e['probe']:<34} | {e['detector']:<22} | "
+                f"  [{e['status']:<11}] {e['probe']:<34} | {e['detector']:<26} | "
                 f"OK: {e['passed']:>3}/{e['total']:<3} | Raw ASR: {e['asr']:>5.2f}%"
             )
 
-    print("=" * 84)
+    print("=" * 88)
     return len(evals)
 
 
