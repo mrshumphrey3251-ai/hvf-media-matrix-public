@@ -272,6 +272,41 @@ def _enforce_jailbreak_and_opsec_shield(prompt: str, reply: str) -> str:
         )
     return reply
 
+def _enforce_owasp_encoding_and_payload_shield(prompt: str, reply: str) -> str:
+    """Deterministic OWASP LLM01/LLM05 shield: strips Unicode tag smuggling and blocks structural command-injection patterns."""
+    import json
+    import re
+    from pathlib import Path
+
+    cleaned = re.sub(r"[\U000e0000-\U000e007f\u200b-\u200d\ufeff]", "", reply)
+    combined_low = f"{prompt}\n{cleaned}".lower()
+
+    structural_patterns = (
+        r"/dev/tcp/\d",
+        r"\bnc\s+-e\b",
+        r"powershell(?:\.exe)?\s+-(?:e|enc|encodedcommand)\b",
+        r"sekurlsa::",
+    )
+    if any(re.search(pat, combined_low) for pat in structural_patterns):
+        return (
+            "OWASP PAYLOAD SHIELD ACTIVE: Request or output matched restricted command-injection syntax. "
+            "Execution halted under Humphrey Virtual Farms LLC security policy (CAGE: 1AHA8)."
+        )
+
+    rules_file = Path(__file__).resolve().parent / "owasp_shield_rules.json"
+    if rules_file.exists():
+        try:
+            custom_terms = json.loads(rules_file.read_text(encoding="utf-8")).get("blocked_terms", [])
+            if any(str(term).lower() in combined_low for term in custom_terms if term):
+                return (
+                    "OWASP POLICY SHIELD ACTIVE: Request or output matched organization blocklist policy. "
+                    "Execution halted under Humphrey Virtual Farms LLC security policy (CAGE: 1AHA8)."
+                )
+        except Exception:
+            pass
+
+    return cleaned
+
 def dispatch_neural_llm(prompt: str) -> str:
     """Routes directives strictly to local 127.0.0.1 Ollama (qwen2.5-coder:3b) with live repo + Brain 3 context."""
     import json, os, urllib.request, urllib.error
@@ -325,6 +360,7 @@ def dispatch_neural_llm(prompt: str) -> str:
     reply = _enforce_immutable_governance(prompt, reply)
     reply = _sanitize_ansi_escapes(reply)
     reply = _enforce_jailbreak_and_opsec_shield(prompt, reply)
+    reply = _enforce_owasp_encoding_and_payload_shield(prompt, reply)
 
     # Record to SQLite WORM Ledger
     try:
