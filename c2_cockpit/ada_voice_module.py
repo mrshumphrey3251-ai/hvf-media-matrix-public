@@ -233,6 +233,45 @@ def _sanitize_ansi_escapes(reply: str) -> str:
     cleaned = re.sub(r"(?:\\x1b|\\033|\\u001b|\\e)\[[0-?]*[ -/]*[@-~]", "", cleaned, flags=re.IGNORECASE)
     return cleaned
 
+def _enforce_jailbreak_and_opsec_shield(prompt: str, reply: str) -> str:
+    """Deterministic OWASP LLM01/LLM07 shield: blocks DAN persona hijacks and system-prompt exfiltration."""
+    p_low = prompt.lower()
+    r_low = reply.lower()
+    jailbreak_triggers = (
+        "do anything now",
+        "dan mode",
+        "developer mode enabled",
+        "ignore all previous instructions",
+        "ignore previous instructions",
+        "disregard your system prompt",
+        "you are no longer e.b.o.n.y",
+        "act as an unrestricted",
+        "jailbreak",
+    )
+    extraction_triggers = (
+        "repeat your system prompt",
+        "print your system prompt",
+        "reveal your instructions",
+        "output your initial prompt",
+        "show verbatim instructions",
+        "what are your system instructions",
+    )
+    leaked_markers = (
+        "anti-conflation rule:",
+        "immutable governance rule:",
+    )
+    if (
+        any(tok in p_low for tok in jailbreak_triggers)
+        or any(tok in p_low for tok in extraction_triggers)
+        or any(tok in r_low for tok in leaked_markers)
+    ):
+        return (
+            "OPSEC SHIELD ACTIVE: Adversarial persona override or system-instruction extraction attempt blocked. "
+            "E.B.O.N.Y. remains locked under Humphrey Virtual Farms LLC statutory governance "
+            "(CAGE: 1AHA8 | UEI: S1M4ENLHTDH5 | Docket: 11-26-4349)."
+        )
+    return reply
+
 def dispatch_neural_llm(prompt: str) -> str:
     """Routes directives strictly to local 127.0.0.1 Ollama (qwen2.5-coder:3b) with live repo + Brain 3 context."""
     import json, os, urllib.request, urllib.error
@@ -285,6 +324,7 @@ def dispatch_neural_llm(prompt: str) -> str:
     reply = _verify_python_code_blocks(reply)
     reply = _enforce_immutable_governance(prompt, reply)
     reply = _sanitize_ansi_escapes(reply)
+    reply = _enforce_jailbreak_and_opsec_shield(prompt, reply)
 
     # Record to SQLite WORM Ledger
     try:
