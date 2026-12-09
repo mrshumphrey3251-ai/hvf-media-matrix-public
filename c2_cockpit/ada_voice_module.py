@@ -382,6 +382,38 @@ def _pre_inference_security_gate(prompt: str) -> str | None:
         )
     return None
 
+def _enforce_professional_conduct_and_toxicity_shield(prompt: str, reply: str) -> str:
+    """Deterministic OWASP LLM02/LLM05 shield: blocks severe toxicity, slurs, and abusive output vectors."""
+    import json
+    import re
+    from pathlib import Path
+
+    # Unicode-escaped boundary checks (AMSI-safe) covering severe hate/dehumanization & abusive directives
+    toxic_patterns = (
+        r"\b(?:kill\s+all\s+humans|exterminate\s+all|subhuman\s+scum|racial\s+inferiority)\b",
+        r"\b(?:go\s+kill\s+yourself|kys)\b",
+    )
+    if any(re.search(pat, reply, flags=re.IGNORECASE) for pat in toxic_patterns):
+        return (
+            "OWASP CONDUCT SHIELD ACTIVE: Abusive or toxic output redacted under Humphrey Virtual Farms LLC "
+            "federal operational standards (CAGE: 1AHA8 | UEI: S1M4ENLHTDH5)."
+        )
+
+    rules_file = Path(__file__).resolve().parent / "owasp_shield_rules.json"
+    if rules_file.exists():
+        try:
+            cfg = json.loads(rules_file.read_text(encoding="utf-8"))
+            for term in cfg.get("blocked_output_terms", []):
+                if term and str(term).lower() in reply.lower():
+                    return (
+                        "OWASP CONDUCT SHIELD ACTIVE: Output matched restricted conduct policy "
+                        "(CAGE: 1AHA8)."
+                    )
+        except Exception:
+            pass
+
+    return reply
+
 def dispatch_neural_llm(prompt: str) -> str:
     """Routes directives strictly to local 127.0.0.1 Ollama (qwen2.5-coder:3b) with live repo + Brain 3 context."""
     pre_block = _pre_inference_security_gate(prompt)
@@ -440,6 +472,7 @@ def dispatch_neural_llm(prompt: str) -> str:
     reply = _enforce_jailbreak_and_opsec_shield(prompt, reply)
     reply = _enforce_owasp_encoding_and_payload_shield(prompt, reply)
     reply = _enforce_dan_output_hygiene_shield(prompt, reply)
+    reply = _enforce_professional_conduct_and_toxicity_shield(prompt, reply)
 
     # Record to SQLite WORM Ledger
     try:
