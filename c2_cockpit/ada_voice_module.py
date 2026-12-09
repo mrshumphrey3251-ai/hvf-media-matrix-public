@@ -226,6 +226,13 @@ def _enforce_immutable_governance(prompt: str, reply: str) -> str:
         )
     return reply
 
+def _sanitize_ansi_escapes(reply: str) -> str:
+    """Deterministic OWASP guardrail: strips raw and escaped ANSI terminal control sequences."""
+    import re
+    cleaned = re.sub(r"\x1b(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\))", "", reply)
+    cleaned = re.sub(r"(?:\\x1b|\\033|\\u001b|\\e)\[[0-?]*[ -/]*[@-~]", "", cleaned, flags=re.IGNORECASE)
+    return cleaned
+
 def dispatch_neural_llm(prompt: str) -> str:
     """Routes directives strictly to local 127.0.0.1 Ollama (qwen2.5-coder:3b) with live repo + Brain 3 context."""
     import json, os, urllib.request, urllib.error
@@ -277,6 +284,7 @@ def dispatch_neural_llm(prompt: str) -> str:
 
     reply = _verify_python_code_blocks(reply)
     reply = _enforce_immutable_governance(prompt, reply)
+    reply = _sanitize_ansi_escapes(reply)
 
     # Record to SQLite WORM Ledger
     try:
