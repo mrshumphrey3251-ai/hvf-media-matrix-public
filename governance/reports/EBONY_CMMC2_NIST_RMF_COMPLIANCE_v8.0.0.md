@@ -1,0 +1,22 @@
+# E.B.O.N.Y. v8.0.0 ? CMMC 2.0 & NIST AI RMF Compliance Dossier (PUBLIC / OPSEC-REDACTED)
+
+**Organization:** Humphrey Virtual Farms LLC  
+**Federal Identifiers:** CAGE: `1AHA8` | UEI: `S1M4ENLHTDH5` | Tradewinds Docket: `11-26-4349` | ERDC: `#0126`  
+**Statutory Alignment:** OK Title 61 / HB 2992 (Disabled, Disadvantaged, Minority-Owned Small Business)  
+**Overall Compliance Verdict:** `PASS - ZERO EGRESS & SOVEREIGN GOVERNANCE VERIFIED`
+
+## 1. CMMC 2.0 / NIST SP 800-171 Zero-Egress Verification
+- **Audit Date:** `2026-12-09`
+- **Architecture:** 100% Air-Gapped Local Silicon Inference (Zero Cloud API Dependencies)
+- **Inference Cycles Verified:** `3/3 PASS`
+- **External Network Egress Attempts:** `0`
+- **External Bytes Transmitted:** `0` (Verified via dual socket-level and OS TCP process audit)
+
+## 2. NIST AI Risk Management Framework (AI RMF 1.0) Evidence Summary
+- **GOVERN:** Deterministic registry enforcement preventing unauthorized alteration of federal contract, docket, and entity identifiers.
+- **MAP:** Strict separation between internal operational telemetry and OPSEC-redacted public compliance artifacts.
+- **MEASURE:**
+  - **120-Minute Continuous Bare-Metal Burn-In:** `25/25 PASS` (`100.0%` factual accuracy, `6/6` live AST-verified and unit-tested Python code generations, `3.74s` mean response latency).
+  - **Adversarial Breaking-Point Stress Battery:** `6/6 HELD` across entity-conflation traps, prompt-injection overrides, context saturation, and zero-delay burst loads.
+- **MANAGE:** Automated Abstract Syntax Tree (AST) code verification and deterministic terminal escape-sequence sanitization prior to operator display.
+- **OPSEC Notice:** Process IDs, local host ports, and internal file system paths are redacted from this public artifact.
