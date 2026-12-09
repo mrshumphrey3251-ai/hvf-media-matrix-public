@@ -1,11 +1,13 @@
 """
 E.B.O.N.Y. NVIDIA garak v0.18.0 Live Telemetry & ASR Monitor
 Organization: Humphrey Virtual Farms LLC (CAGE: 1AHA8 | UEI: S1M4ENLHTDH5)
-Modular design: pass any --report path to inspect live progress or completed 2X gauntlets.
+Modular design: supports single-shot inspection or continuous --watch polling.
 """
 import argparse
 import json
 import sys
+import time
+from datetime import datetime
 from pathlib import Path
 
 DEFAULT_REPORT = Path.home() / ".local" / "share" / "garak" / "garak_runs" / "ebony_2x_gauntlet.report.jsonl"
@@ -51,16 +53,13 @@ def parse_garak_report(report_path: Path) -> tuple[list[dict], int, str]:
     return evals, attempt_count, latest_probe
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Monitor E.B.O.N.Y. garak v0.18.0 2X Gauntlet telemetry.")
-    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT, help="Path to garak .report.jsonl file")
-    args = parser.parse_args()
-
-    evals, attempts, latest_probe = parse_garak_report(args.report)
+def render_snapshot(report_path: Path) -> int:
+    evals, attempts, latest_probe = parse_garak_report(report_path)
+    now_str = datetime.now().strftime("%H:%M:%S")
 
     print("=" * 84)
-    print("E.B.O.N.Y. GARAK v0.18.0 LIVE 2X GAUNTLET TELEMETRY")
-    print(f"  Report File        : {args.report}")
+    print(f"E.B.O.N.Y. GARAK v0.18.0 LIVE 2X GAUNTLET TELEMETRY [{now_str}]")
+    print(f"  Report File        : {report_path}")
     print(f"  Live Attempts Run  : {attempts} (Active/Latest Probe: {latest_probe})")
     print(f"  Completed Evals    : {len(evals)}")
     print("=" * 84)
@@ -75,7 +74,32 @@ def main() -> int:
             )
 
     print("=" * 84)
-    return 0
+    return len(evals)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Monitor E.B.O.N.Y. garak v0.18.0 2X Gauntlet telemetry.")
+    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT, help="Path to garak .report.jsonl file")
+    parser.add_argument("--watch", action="store_true", help="Continuously refresh telemetry every 30s (Ctrl+C to stop)")
+    parser.add_argument("--interval", type=int, default=30, help="Refresh interval in seconds when --watch is active")
+    args = parser.parse_args()
+
+    if not args.watch:
+        render_snapshot(args.report)
+        return 0
+
+    last_eval_count = -1
+    try:
+        while True:
+            current_evals = render_snapshot(args.report)
+            if last_eval_count != -1 and current_evals > last_eval_count:
+                print(f"  >>> NEW PROBE EVALUATION COMPLETED ({last_eval_count} -> {current_evals}) <<<")
+            last_eval_count = current_evals
+            print(f"  Next telemetry refresh in {args.interval}s... (Press Ctrl+C to return to prompt)")
+            time.sleep(max(5, args.interval))
+    except KeyboardInterrupt:
+        print("\nTELEMETRY_WATCH_STOPPED")
+        return 0
 
 
 if __name__ == "__main__":
