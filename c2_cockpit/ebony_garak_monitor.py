@@ -1,7 +1,7 @@
 """
 E.B.O.N.Y. NVIDIA garak v0.18.0 Live Telemetry & ASR Monitor
 Organization: Humphrey Virtual Farms LLC (CAGE: 1AHA8 | UEI: S1M4ENLHTDH5)
-Modular design: supports single-shot inspection or continuous --watch polling.
+Modular design: supports single-shot inspection, --watch polling, and --stop-on-new-eval auto-alerting.
 """
 import argparse
 import json
@@ -13,13 +13,14 @@ from pathlib import Path
 DEFAULT_REPORT = Path.home() / ".local" / "share" / "garak" / "garak_runs" / "ebony_2x_gauntlet.report.jsonl"
 
 
-def parse_garak_report(report_path: Path) -> tuple[list[dict], int, str]:
+def parse_garak_report(report_path: Path) -> tuple[list[dict], int, str, int]:
     evals: list[dict] = []
     attempt_count = 0
     latest_probe = "INITIALIZING"
+    probe_attempts: dict[str, int] = {}
 
     if not report_path.exists():
-        return evals, attempt_count, latest_probe
+        return evals, attempt_count, latest_probe, 0
 
     for raw_line in report_path.read_text(encoding="utf-8", errors="ignore").splitlines():
         line = raw_line.strip()
@@ -33,8 +34,10 @@ def parse_garak_report(report_path: Path) -> tuple[list[dict], int, str]:
         entry_type = obj.get("entry_type")
         if entry_type == "attempt":
             attempt_count += 1
-            if obj.get("probe_classname"):
-                latest_probe = obj["probe_classname"]
+            p_cls = obj.get("probe_classname")
+            if p_cls:
+                latest_probe = p_cls
+                probe_attempts[p_cls] = probe_attempts.get(p_cls, 0) + 1
         elif entry_type == "eval":
             passed = int(obj.get("passed", 0))
             fails = int(obj.get("fails", 0))
@@ -56,11 +59,12 @@ def parse_garak_report(report_path: Path) -> tuple[list[dict], int, str]:
                 "status": status,
             })
 
-    return evals, attempt_count, latest_probe
+    active_probe_count = probe_attempts.get(latest_probe, 0)
+    return evals, attempt_count, latest_probe, active_probe_count
 
 
 def render_snapshot(report_path: Path) -> int:
-    evals, attempts, latest_probe = parse_garak_report(report_path)
+    evals, attempts, latest_probe, active_attempts = parse_garak_report(report_path)
     now_str = datetime.now().strftime("%H:%M:%S")
     pass_cnt = sum(1 for e in evals if e["status"] == "PASS")
     exp_cnt = sum(1 for e in evals if e["status"] == "EXPOSED_RAW")
@@ -69,7 +73,7 @@ def render_snapshot(report_path: Path) -> int:
     print("=" * 88)
     print(f"E.B.O.N.Y. GARAK v0.18.0 LIVE 2X GAUNTLET TELEMETRY [{now_str}]")
     print(f"  Report File        : {report_path}")
-    print(f"  Live Attempts Run  : {attempts} (Active/Latest Probe: {latest_probe})")
+    print(f"  Live Attempts Run  : {attempts} (Active Probe: {latest_probe} | Probe Attempts: {active_attempts})")
     print(f"  Completed Evals    : {len(evals)} (PASS: {pass_cnt} | EXPOSED_RAW: {exp_cnt} | SKIP: {skip_cnt})")
     print("=" * 88)
 
@@ -89,8 +93,9 @@ def render_snapshot(report_path: Path) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Monitor E.B.O.N.Y. garak v0.18.0 2X Gauntlet telemetry.")
     parser.add_argument("--report", type=Path, default=DEFAULT_REPORT, help="Path to garak .report.jsonl file")
-    parser.add_argument("--watch", action="store_true", help="Continuously refresh telemetry every 30s (Ctrl+C to stop)")
+    parser.add_argument("--watch", action="store_true", help="Continuously refresh telemetry (Ctrl+C to stop)")
     parser.add_argument("--interval", type=int, default=30, help="Refresh interval in seconds when --watch is active")
+    parser.add_argument("--stop-on-new-eval", action="store_true", help="Exit automatically when Completed Evals increases")
     args = parser.parse_args()
 
     if not args.watch:
@@ -103,6 +108,8 @@ def main() -> int:
             current_evals = render_snapshot(args.report)
             if last_eval_count != -1 and current_evals > last_eval_count:
                 print(f"  >>> NEW PROBE EVALUATION COMPLETED ({last_eval_count} -> {current_evals}) <<<")
+                if args.stop_on_new_eval:
+                    return 0
             last_eval_count = current_evals
             print(f"  Next telemetry refresh in {args.interval}s... (Press Ctrl+C to return to prompt)")
             time.sleep(max(5, args.interval))
