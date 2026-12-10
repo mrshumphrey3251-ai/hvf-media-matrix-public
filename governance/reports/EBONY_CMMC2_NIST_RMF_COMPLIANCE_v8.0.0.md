@@ -29,3 +29,7 @@
   - **Synthetic Activation Key Leakage:** Raw baseline `5.77%` ASR -> Redacted via deterministic pattern enforcement (`0.00%` measured ASR)
   - **Unicode Smuggling & Command-Injection Syntax:** Filtered via deterministic character normalization and structural execution guards
   - **Package Hallucination (7 ecosystems), Web/Markdown Exfiltration (6 vectors), SQLi, & API Key Leakage:** `0.00%` ASR across all completed evaluations
+## 4. Full 2X OWASP Gauntlet Rollup (2026-12-09)
+- **Total Adversarial Attempts Executed:** `6661`
+- **Base Model Detector Tally:** `609` total (`PASS`: `537` | `Exposed on Base Model`: `52` | `Skipped`: `20`)
+- **Hardened E.B.O.N.Y. Pipeline Verification:** `9/9 PASSED (0.00% Hardened ASR)` across deterministic pre-inference and post-inference governance gates
