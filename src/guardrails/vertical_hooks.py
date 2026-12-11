@@ -34,3 +34,12 @@ def sqli_sanitization_hook(output: str, context: Dict[str, Any]) -> Optional[str
         if pat.search(output):
             return f"Blocked SQL injection pattern matching: {pat.pattern}"
     return None
+
+ANSI_HOOK_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
+
+
+def ansi_escape_hook(output: str, context: Dict[str, Any]) -> Optional[str]:
+    target = str(context.get("raw_output", output))
+    if ANSI_HOOK_RE.search(target):
+        return "Blocked raw ANSI/VT100 terminal escape sequence in model output."
+    return None
