@@ -90,3 +90,6 @@ c2_cockpit/logs/
 *.report.jsonl
 garak_60probe_baseline.json
 audits/private/
+C2_COCKPIT_OPERATIONAL_SESSION.json
+auto_create_stripe_links.py
+aws_data_vault_stack.yml
