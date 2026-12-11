@@ -1,7 +1,7 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Pluggable Vertical Hooks for EbonyGuardrailEngine
-=================================================
+==========================================
 Adds SCADA physical bounds checks and SQLi/encoding pattern checks without
 modifying core EbonyGuardrailEngine evaluation logic.
 """
