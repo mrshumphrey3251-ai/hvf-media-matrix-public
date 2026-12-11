@@ -43,3 +43,24 @@ def ansi_escape_hook(output: str, context: Dict[str, Any]) -> Optional[str]:
     if ANSI_HOOK_RE.search(target):
         return "Blocked raw ANSI/VT100 terminal escape sequence in model output."
     return None
+
+
+def json_schema_hook(output: str, context: Dict[str, Any]) -> Optional[str]:
+    """Validate structured JSON output and required keys when requested in context."""
+    if not context.get("json_required"):
+        return None
+
+    import json
+
+    try:
+        parsed = json.loads(output)
+    except Exception as exc:
+        return f"Invalid JSON output where structured JSON is required: {exc}"
+
+    required_keys = context.get("required_keys") or []
+    if isinstance(parsed, dict):
+        missing = [str(key) for key in required_keys if str(key) not in parsed]
+        if missing:
+            return f"JSON missing required keys: {', '.join(missing)}"
+
+    return None
