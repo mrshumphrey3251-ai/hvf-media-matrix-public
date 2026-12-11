@@ -1,0 +1,6 @@
+﻿{
+  "python": ["os", "sys", "json", "re", "math", "pathlib", "typing", "dataclasses", "time", "logging"],
+  "javascript": ["fs", "path", "crypto", "http", "https", "url", "util", "events"],
+  "ruby": ["json", "yaml", "uri", "net/http", "fileutils", "openssl", "digest"],
+  "rust": ["std", "core", "alloc"]
+}
