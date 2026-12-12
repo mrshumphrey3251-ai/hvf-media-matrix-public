@@ -93,3 +93,6 @@ audits/private/
 C2_COCKPIT_OPERATIONAL_SESSION.json
 auto_create_stripe_links.py
 aws_data_vault_stack.yml
+c2_cockpit/mediamtx.exe
+*.mp4
+c2_cockpit/SOVEREIGN_CORPUS.json
