@@ -96,3 +96,7 @@ aws_data_vault_stack.yml
 c2_cockpit/mediamtx.exe
 *.mp4
 c2_cockpit/SOVEREIGN_CORPUS.json
+
+node_modules
+
+.pytest_cache/
