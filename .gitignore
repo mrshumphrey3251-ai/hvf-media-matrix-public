@@ -100,3 +100,4 @@ c2_cockpit/SOVEREIGN_CORPUS.json
 node_modules
 
 .pytest_cache/
+node_modules/
