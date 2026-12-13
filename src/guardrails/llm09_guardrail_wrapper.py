@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Ebony Deterministic Guardrail Wrapper (LLM09 + Pluggable 15-Vertical Engine)
 ============================================================================

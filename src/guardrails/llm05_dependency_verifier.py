@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Ebony Guardrail Vertical - LLM05 Supply-Chain & Package Hallucination Gate
 ==========================================================================

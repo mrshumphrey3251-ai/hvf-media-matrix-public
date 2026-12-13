@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Truth-Boundary & Provenance Guard for Ebony Guardrail Suite
 ==============================================================
