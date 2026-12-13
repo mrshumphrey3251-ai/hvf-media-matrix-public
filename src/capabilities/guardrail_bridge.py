@@ -64,6 +64,30 @@ def _resolve_hook_callable(hook: Any) -> GuardrailHook:
     raise GuardrailViolationError(f"Guardrail hook '{type(hook).__name__}' is not callable.")
 
 
+def _call_hook_with_compat(
+    fn: GuardrailHook,
+    capability_name: str,
+    payload: Any,
+    args: Tuple[Any, ...],
+    kwargs: dict,
+    stage: str,
+) -> Any:
+    """Invoke a hook using full metadata first, falling back cleanly on signature mismatch."""
+    try:
+        return fn(
+            capability_name=capability_name,
+            payload=payload,
+            args=args,
+            kwargs=kwargs,
+            stage=stage,
+        )
+    except TypeError:
+        try:
+            return fn(payload)
+        except TypeError:
+            return fn()
+
+
 @dataclass
 class GuardrailBridge:
     """Bridges SkillCapabilityRegistry invocations with pre- and post-execution guardrails."""
@@ -94,18 +118,14 @@ class GuardrailBridge:
         for raw_hook in hooks:
             fn = _resolve_hook_callable(raw_hook)
             try:
-                raw_result = fn(
+                raw_result = _call_hook_with_compat(
+                    fn=fn,
                     capability_name=capability_name,
                     payload=current,
                     args=args,
                     kwargs=kwargs,
                     stage=stage,
                 )
-            except TypeError:
-                try:
-                    raw_result = fn(current)
-                except TypeError:
-                    raw_result = fn()
             except Exception as exc:
                 if self.fail_closed:
                     raise GuardrailViolationError(
