@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 import sys
 
@@ -143,3 +144,45 @@ def test_fault_missing_audit_telemetry_detected_by_ledger_auditor_and_gate():
     audit_report = lenient_auditor.audit_batch_run(summary=summary, telemetry=silent_telemetry)
     assert audit_report.passed is False
     assert any(issue.code == "MISSING_AUDIT_TELEMETRY" for issue in audit_report.issues)
+
+
+def test_fault_ledger_count_and_halt_state_mismatches():
+    _, _, _, orchestrator, _, _, telemetry = _build_fault_stack(strict=True)
+    summary = orchestrator.run_batch(["disk alert", "status check"])
+
+    step_mismatch = replace(summary, total_attempted=3)
+    outcome_mismatch = replace(summary, succeeded_count=1, failed_count=0)
+    halt_mismatch = replace(summary, halted_early=True, failed_count=0)
+
+    strict_auditor = LedgerAuditor(strict=True)
+    for tampered in (step_mismatch, outcome_mismatch, halt_mismatch):
+        with pytest.raises(LedgerAuditError):
+            strict_auditor.audit_batch_run(summary=tampered, telemetry=telemetry)
+
+    lenient_auditor = LedgerAuditor(strict=False)
+    r1 = lenient_auditor.audit_batch_run(summary=step_mismatch, telemetry=telemetry)
+    r2 = lenient_auditor.audit_batch_run(summary=outcome_mismatch, telemetry=telemetry)
+    r3 = lenient_auditor.audit_batch_run(summary=halt_mismatch, telemetry=telemetry)
+
+    assert any(i.code == "STEP_COUNT_MISMATCH" for i in r1.issues)
+    assert any(i.code == "OUTCOME_COUNT_MISMATCH" for i in r2.issues)
+    assert any(i.code == "INVALID_HALT_STATE" for i in r3.issues)
+
+
+def test_fault_non_sequential_step_index_detected():
+    _, _, _, orchestrator, _, _, telemetry = _build_fault_stack(strict=True)
+    summary = orchestrator.run_batch(["disk alert", "status check"])
+    reindexed_steps = (
+        replace(summary.steps[0], step_index=1),
+        replace(summary.steps[1], step_index=3),
+    )
+    tampered = replace(summary, steps=reindexed_steps)
+
+    strict_auditor = LedgerAuditor(strict=True)
+    with pytest.raises(LedgerAuditError, match="NON_SEQUENTIAL_STEP"):
+        strict_auditor.audit_batch_run(summary=tampered, telemetry=telemetry)
+
+    lenient_auditor = LedgerAuditor(strict=False)
+    report = lenient_auditor.audit_batch_run(summary=tampered, telemetry=telemetry)
+    assert report.passed is False
+    assert any(i.code == "NON_SEQUENTIAL_STEP" and i.step_index == 3 for i in report.issues)
