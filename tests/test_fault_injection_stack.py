@@ -186,3 +186,33 @@ def test_fault_non_sequential_step_index_detected():
     report = lenient_auditor.audit_batch_run(summary=tampered, telemetry=telemetry)
     assert report.passed is False
     assert any(i.code == "NON_SEQUENTIAL_STEP" and i.step_index == 3 for i in report.issues)
+
+
+def test_fault_orphan_envelope_execution_and_duplicate_execution_id():
+    _, resolver, _, orchestrator, _, _, telemetry = _build_fault_stack(strict=True)
+    summary = orchestrator.run_batch(["disk alert"])
+
+    orphan_env = ExecutionEnvelope(resolver=resolver, telemetry=telemetry, max_calls=2)
+    orphan_env.execute("status check")
+
+    strict_auditor = LedgerAuditor(strict=True)
+    with pytest.raises(LedgerAuditError, match="ORPHAN_ENVELOPE_EXECUTION"):
+        strict_auditor.audit_batch_run(
+            summary=summary,
+            envelopes=[orphan_env],
+            telemetry=telemetry,
+        )
+
+    dup_receipt = replace(summary.steps[0].receipt, execution_id=summary.steps[0].receipt.execution_id)
+    dup_steps = (
+        summary.steps[0],
+        replace(summary.steps[0], step_index=2, receipt=dup_receipt),
+    )
+    dup_summary = replace(
+        summary,
+        total_attempted=2,
+        succeeded_count=2,
+        steps=dup_steps,
+    )
+    with pytest.raises(LedgerAuditError, match="DUPLICATE_EXECUTION_ID"):
+        strict_auditor.audit_batch_run(summary=dup_summary, telemetry=telemetry)
