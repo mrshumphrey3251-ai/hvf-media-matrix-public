@@ -10,60 +10,65 @@ from dotenv import load_dotenv
 # System: Groq (openai/gpt-oss-120b) + ChromaDB Iron Dome Verification
 # ==============================================================================
 
-load_dotenv(override=True)
-groq_key = os.getenv("GROQ_API_KEY")
 
-if not groq_key:
-    print("[FAIL] GROQ_API_KEY not found in environment or .env file.")
-    sys.exit(1)
+def main():
+    load_dotenv(override=True)
+    groq_key = os.getenv("GROQ_API_KEY")
 
-client = Groq(api_key=groq_key)
-db_path = r"[REDACTED-PRIVATE-ROOT]\chroma_db"
-chroma_client = chromadb.PersistentClient(path=db_path)
+    if not groq_key:
+        print("[FAIL] GROQ_API_KEY not found in environment or .env file.")
+        sys.exit(1)
 
-try:
-    collection = chroma_client.get_collection("hvf_iron_dome_core")
-except Exception as e:
-    print(f"[FAIL] Unable to access hvf_iron_dome_core: {e}")
-    sys.exit(1)
+    client = Groq(api_key=groq_key)
+    db_path = r"[REDACTED-PRIVATE-ROOT]\chroma_db"
+    chroma_client = chromadb.PersistentClient(path=db_path)
 
-query = "Explain HVF Omni-Industrial Matrix prime defense capabilities and AF_XDP sensor hypervisor under CAGE 1AHA8"
-print(f"1. Querying 20,244 vectors for: \"{query}\"")
+    try:
+        collection = chroma_client.get_collection("hvf_iron_dome_core")
+    except Exception as e:
+        print(f"[FAIL] Unable to access hvf_iron_dome_core: {e}")
+        sys.exit(1)
 
-results = collection.query(
-    query_texts=[query],
-    n_results=2
-)
+    query = "Explain HVF Omni-Industrial Matrix prime defense capabilities and AF_XDP sensor hypervisor under CAGE 1AHA8"
+    print(f"1. Querying 20,244 vectors for: \"{query}\"")
 
-docs = results.get("documents", [[]])[0]
-metas = results.get("metadatas", [[]])[0]
+    results = collection.query(
+        query_texts=[query],
+        n_results=2
+    )
 
-print(f"2. Retrieved {len(docs)} relevant vector chunks.")
-for idx, meta in enumerate(metas):
-    print(f"   * Match {idx + 1}: Source={meta.get('source')} | Pillar={meta.get('pillar_name')}")
+    docs = results.get("documents", [[]])[0]
+    metas = results.get("metadatas", [[]])[0]
 
-context = "\n\n".join(docs)
+    print(f"2. Retrieved {len(docs)} relevant vector chunks.")
+    for idx, meta in enumerate(metas):
+        print(f"   * Match {idx + 1}: Source={meta.get('source')} | Pillar={meta.get('pillar_name')}")
 
-prompt = f"""You are Ebony, the executive AI for HVF Omni-Industrial Matrix. 
-You write with supreme authority, addressing CEO Jeffery Humphrey as Boss.
-Use the following retrieved sovereign intelligence from the Iron Dome to answer the prompt.
+    context = "\n\n".join(docs)
 
---- RETRIEVED CONTEXT ---
-{context}
--------------------------
+    prompt = f"""You are Ebony, the executive AI for HVF Omni-Industrial Matrix. 
+    You write with supreme authority, addressing CEO Jeffery Humphrey as Boss.
+    Use the following retrieved sovereign intelligence from the Iron Dome to answer the prompt.
 
-Boss's Query: {query}
-"""
+    --- RETRIEVED CONTEXT ---
+    {context}
+    -------------------------
 
-print("\n3. Generating RAG response via Groq (openai/gpt-oss-120b)...")
-response = client.chat.completions.create(
-    model="openai/gpt-oss-120b",
-    messages=[{"role": "user", "content": prompt}],
-    temperature=0.2
-)
+    Boss's Query: {query}
+    """
 
-print("\n" + "=" * 80)
-print("LIVE RAG INFERENCE OUTPUT:")
-print("=" * 80)
-print(response.choices[0].message.content)
-print("=" * 80)
+    print("\n3. Generating RAG response via Groq (openai/gpt-oss-120b)...")
+    response = client.chat.completions.create(
+        model="openai/gpt-oss-120b",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.2
+    )
+
+    print("\n" + "=" * 80)
+    print("LIVE RAG INFERENCE OUTPUT:")
+    print("=" * 80)
+    print(response.choices[0].message.content)
+    print("=" * 80)
+
+if __name__ == "__main__":
+    main()
