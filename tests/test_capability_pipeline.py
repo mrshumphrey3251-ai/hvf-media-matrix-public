@@ -12,7 +12,7 @@ from src.capabilities.guardrail_bridge import (
     GuardrailOutcome,
     GuardrailViolationError,
 )
-from src.capabilities.skill_registry import SkillCapabilityRegistry
+from src.capabilities.skill_registry import SkillCapabilityRegistry, UnknownCapabilityError
 
 
 def test_bridge_sanitizes_input_and_blocks_disallowed_token():
@@ -66,3 +66,27 @@ def test_registry_and_bridge_persist_artifact_in_tmp_path(tmp_path: Path):
 
     assert written_path == artifact_file
     assert written_path.read_text(encoding="utf-8") == "ok-state"
+def test_bridge_rejects_unknown_capability_and_post_hook_failure():
+    registry = SkillCapabilityRegistry()
+    registry.register(
+        name="ops.echo_status",
+        version="1.0.0",
+        handler=lambda text: f"STATUS::{text}",
+        aliases=("echo_status",),
+    )
+
+    def _rejecting_post_hook(output: str):
+        if "UNSAFE_OUT" in output:
+            return (False, "post-hook blocked unsafe output", output)
+        return (True, "", output)
+
+    bridge = GuardrailBridge(
+        registry=registry,
+        post_hooks=[_rejecting_post_hook],
+    )
+
+    with pytest.raises((UnknownCapabilityError, KeyError, GuardrailViolationError)):
+        bridge.invoke("ops.missing_capability", "hello")
+
+    with pytest.raises(GuardrailViolationError):
+        bridge.invoke("echo_status", "UNSAFE_OUT")
