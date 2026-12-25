@@ -76,7 +76,7 @@ if ($recorderState -is [string] -and $recorderState.Trim().ToUpperInvariant() -e
             if ([string]::IsNullOrWhiteSpace([string]$signer)) { $signer = Get-OptionalPropertyValue -Object $record -Name "approved_by" }
             $sig = Get-OptionalPropertyValue -Object $record -Name "signature"
             if ([string]::IsNullOrWhiteSpace([string]$sig)) { $sig = Get-OptionalPropertyValue -Object $record -Name "sha256" }
-            $recId = Get-OptionalPropertyValue -Object $record -Name "record_id"
+            $recordId = Get-OptionalPropertyValue -Object $record -Name "record_id"
 
             if (-not [string]::IsNullOrWhiteSpace([string]$signer) -and
                 -not [string]::IsNullOrWhiteSpace([string]$recordId) -and
