@@ -14,7 +14,12 @@ if (-not (Test-Path -LiteralPath $ManifestPath)) {
 }
 
 $raw = Get-Content -LiteralPath $ManifestPath -Raw
-$manifest = $raw | ConvertFrom-Json
+try {
+    $manifest = $raw | ConvertFrom-Json
+}
+catch {
+    throw "FAIL_HOLD: invalid manifest JSON: $($_.Exception.Message)"
+}
 
 function Get-OptionalPropertyValue {
     param(
