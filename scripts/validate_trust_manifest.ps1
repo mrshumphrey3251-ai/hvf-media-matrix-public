@@ -2,7 +2,8 @@ param(
     [string]$ManifestPath = ".\trust_check_manifest.json",
     [int]$MinRationaleLength = 12,
     [bool]$RequireSignedRecorderChange = $true,
-    [int]$MinSignatureLength = 16
+    [int]$MinSignatureLength = 16,
+    [string]$ExpectedSchemaVersion = "2.0.1"
 )
 
 Set-StrictMode -Version Latest
@@ -90,6 +91,22 @@ if ($recorderState -is [string] -and $recorderState.Trim().ToUpperInvariant() -e
             throw "FAIL_HOLD: recorder_state is DISABLED without a valid signed state-change record (requires record_id, signer, and signature/sha256)."
         }
     }
+}
+
+# Enforce Ebony manifest v2.0.1 schema_version (fail-closed)
+$schemaProp = $manifest.PSObject.Properties["schema_version"]
+$actualSchema = if ($null -ne $schemaProp) { [string]$schemaProp.Value } else { "" }
+if ([string]::IsNullOrWhiteSpace($actualSchema)) {
+    throw "FAIL_HOLD: missing or blank schema_version (expected $ExpectedSchemaVersion)"
+}
+if ($actualSchema.Trim() -ne $ExpectedSchemaVersion.Trim()) {
+    throw "FAIL_HOLD: schema_version mismatch '$($actualSchema.Trim())' (expected $ExpectedSchemaVersion)"
+}
+
+# Keep INFO_YABS telemetry explicitly non-scoring
+$telemetryProp = $manifest.PSObject.Properties["telemetry_source"]
+if ($null -ne $telemetryProp -and ([string]$telemetryProp.Value).Trim().ToUpperInvariant() -eq "INFO_YABS") {
+    Write-Output "INFO: INFO_YABS telemetry is non-scoring"
 }
 
 Write-Output "PASS: trust_check_manifest.json rationale and recorder-state checks satisfied."
