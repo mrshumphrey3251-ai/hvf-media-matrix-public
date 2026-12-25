@@ -204,6 +204,39 @@ try {
             Assert-ExitCodeZero -Actual $res.ExitCode
             Assert-OutputMatch -Actual $res.StdOut -Pattern "INFO_YABS telemetry is non-scoring"
         }
+
+        It "corrupt JSON fails closed with non-zero exit code" {
+            $manifestPath = Join-Path $script:TempRoot "corrupt.json"
+            '{not-json' | Set-Content -LiteralPath $manifestPath -NoNewline
+            $res = Invoke-ValidatorSubprocess -ManifestPath $manifestPath
+            Assert-ExitCodeNotZero -Actual $res.ExitCode
+        }
+
+        It "rejects numeric schema_version 2.01 as FAIL_HOLD" {
+            $manifestPath = Join-Path $script:TempRoot "num_ver.json"
+            $payload = '{"schema_version":2.01,"manual_clearance":{"clearance_rationale":"Witnessed HOLD verification pending"}}'
+            $payload | Set-Content -LiteralPath $manifestPath -NoNewline
+            $res = Invoke-ValidatorSubprocess -ManifestPath $manifestPath
+            Assert-ExitCodeNotZero -Actual $res.ExitCode
+            Assert-OutputMatch -Actual ($res.StdErr + $res.StdOut) -Pattern "FAIL_HOLD:"
+        }
+
+        It "fails closed on nested audit DISABLED with short signature" {
+            $manifestPath = Join-Path $script:TempRoot "short_sig.json"
+            $payload = '{"schema_version":"2.0.1","audit":{"recorder_state":"DISABLED","signed_state_change_record":{"record_id":"SCR-1","signer":"op","signature":"short"}},"manual_clearance":{"clearance_rationale":"Witnessed HOLD verification pending"}}'
+            $payload | Set-Content -LiteralPath $manifestPath -NoNewline
+            $res = Invoke-ValidatorSubprocess -ManifestPath $manifestPath
+            Assert-ExitCodeNotZero -Actual $res.ExitCode
+            Assert-OutputMatch -Actual ($res.StdErr + $res.StdOut) -Pattern "FAIL_HOLD:"
+        }
+
+        It "holds real BMTC-20261225-0001 artifact at FAIL_HOLD when present" {
+            $realPath = Join-Path $PSScriptRoot "..\artifacts\trust_check\BMTC-20261225-0001\trust_check_manifest.json"
+            if (-not (Test-Path -LiteralPath $realPath)) { return }
+            $res = Invoke-ValidatorSubprocess -ManifestPath $realPath
+            Assert-ExitCodeNotZero -Actual $res.ExitCode
+            Assert-OutputMatch -Actual ($res.StdErr + $res.StdOut) -Pattern "FAIL_HOLD:"
+        }
     }
 }
 finally {
