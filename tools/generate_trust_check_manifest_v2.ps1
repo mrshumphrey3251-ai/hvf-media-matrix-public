@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory = $true)][string]$BundleId,
     [Parameter(Mandatory = $true)][string]$InputDir,
     [Parameter(Mandatory = $true)][string]$OutputDir,
+    [string]$YabsPath       = "",
     [string]$BaseboardModel = "<VENDOR_MODEL_REV>",
     [string]$BiosVersion    = "<VERSION_STRING>",
     [string]$BmcFirmware    = "<VERSION_STRING>",
@@ -21,7 +22,9 @@ function Invoke-OpsecRedaction {
     $patterns = @(
         @{ Regex = '\b100\.\d{1,3}\.\d{1,3}\.\d{1,3}\b'; Replace = '[REDACTED_MESH_IP]' },
         @{ Regex = '\b(192\.168|10|172\.(1[6-9]|2\d|3[0-1]))\.\d{1,3}\.\d{1,3}\b'; Replace = '[REDACTED_LAN_IP]' },
+        @{ Regex = '(?i)\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}\b'; Replace = '[REDACTED_IPV6]' },
         @{ Regex = '(?i)C:\\Users\\[^\\\s]+'; Replace = '[REDACTED_USER_PATH]' },
+        @{ Regex = '(?i)/home/[^/\s]+'; Replace = '[REDACTED_LINUX_PATH]' },
         @{ Regex = '(?i)\b(hvfnexus|penguin|wilhelmines-tab-active5)\b'; Replace = '[REDACTED_NODE]' },
         @{ Regex = '(?i)(serial\s*number\s*:\s*)\S+'; Replace = '${1}[REDACTED_SERIAL]' },
         @{ Regex = '(?i)(password|secret|token|community)\s*[:=]\s*\S+'; Replace = '${1}=[REDACTED]' }
@@ -66,16 +69,56 @@ function Export-SanitizedArtifacts {
         $artifacts += [PSCustomObject]@{ gate_id = $g.GateId; filename = $g.Target; sha256 = $hash }
         $checksumLines += "$hash  $($g.Target)"
     }
-    if ($checksumLines.Count -gt 0) {
-        Set-Content -LiteralPath (Join-Path $DstDir "SHA256SUMS.txt") -Value ($checksumLines -join "`n") -Encoding UTF8
+    return [PSCustomObject]@{ Artifacts = ,$artifacts; ChecksumLines = ,$checksumLines }
+}
+function Export-YabsSidecar {
+    param([string]$SrcYabs, [string]$DstDir, [string]$BundleId, [string]$Verdict)
+    if (-not $SrcYabs -or $SrcYabs.Trim() -eq "") { return $null }
+    if (-not (Test-Path -LiteralPath $SrcYabs)) { throw "YABS input not found: $SrcYabs" }
+    $rawYabs = Get-Content -LiteralPath $SrcYabs -Raw -Encoding UTF8
+    $cleanYabs = Invoke-OpsecRedaction -Text $rawYabs
+    $cpuMatch = [regex]::Match($cleanYabs, '(?im)^\s*Model name\s*:\s*(.+)$')
+    $coresMatch = [regex]::Match($cleanYabs, '(?im)^\s*CPU\(s\)\s*:\s*(\d+)$')
+    $gb6Single = [regex]::Match($cleanYabs, '(?im)Single-Core Score\s*\|\s*(\d+)')
+    $gb6Multi = [regex]::Match($cleanYabs, '(?im)Multi-Core Score\s*\|\s*(\d+)')
+    $sidecar = [ordered]@{
+        manifest_ref = [ordered]@{ bundle_id = $BundleId; schema_version = "2.0.0"; authoritative_verdict = $Verdict; qualification_lock = "FAIL_HOLD" }
+        benchmarks = [ordered]@{
+            source = "yabs_non_authoritative"
+            collected_utc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            cpu = [ordered]@{
+                model = $(if ($cpuMatch.Success) { $cpuMatch.Groups[1].Value.Trim() } else { "<SANITIZED_CPU_MODEL>" })
+                cores = $(if ($coresMatch.Success) { [int]$coresMatch.Groups[1].Value } else { 0 })
+                geekbench6_single = $(if ($gb6Single.Success) { [int]$gb6Single.Groups[1].Value } else { $null })
+                geekbench6_multi = $(if ($gb6Multi.Success) { [int]$gb6Multi.Groups[1].Value } else { $null })
+            }
+            disk_fio = [ordered]@{ block_sizes_kb = @(4, 64, 512, 1024); note = "See sanitized_excerpt_sha256; non-scoring" }
+            network_iperf3 = [ordered]@{ endpoint_redacted = $true; note = "Throughput telemetry only; non-scoring" }
+            sanitized_excerpt = $cleanYabs
+        }
+        non_scoring_notice = "Performance telemetry does not modify Domain A-D scores, SHA-256 gate verdicts, or HIL qualification status."
     }
-    return ,$artifacts
+    $sidecarFile = "yabs_benchmark_sidecar.json"
+    $sidecarPath = Join-Path $DstDir $sidecarFile
+    $sidecar | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $sidecarPath -Encoding UTF8
+    $hash = (Get-FileHash -LiteralPath $sidecarPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    return [PSCustomObject]@{ Filename = $sidecarFile; Hash = $hash }
 }
 $gates = Get-GateMapping
-$artifacts = Export-SanitizedArtifacts -SrcDir $InputDir -DstDir $OutputDir -Gates $gates
+$export = Export-SanitizedArtifacts -SrcDir $InputDir -DstDir $OutputDir -Gates $gates
+$artifacts = @($export.Artifacts)
+$checksumLines = @($export.ChecksumLines)
 $totalScore = $ScoreDomainA + $ScoreDomainB + $ScoreDomainC + $ScoreDomainD
 $cleanCritFails = @($CriticalFailures | Where-Object { $_ -and $_.Trim() -ne "" })
 $verdict = Compute-TrustVerdict -Total $totalScore -CritFails $cleanCritFails -PartialFlag ([bool]$HasPartialArtifact)
+$yabsMeta = Export-YabsSidecar -SrcYabs $YabsPath -DstDir $OutputDir -BundleId $BundleId -Verdict $verdict
+if ($null -ne $yabsMeta) {
+    $artifacts += [PSCustomObject]@{ gate_id = "INFO_YABS"; filename = $yabsMeta.Filename; sha256 = $yabsMeta.Hash }
+    $checksumLines += "$($yabsMeta.Hash)  $($yabsMeta.Filename)"
+}
+if ($checksumLines.Count -gt 0) {
+    Set-Content -LiteralPath (Join-Path $OutputDir "SHA256SUMS.txt") -Value ($checksumLines -join "`n") -Encoding UTF8
+}
 $manifest = [ordered]@{
     schema_version = "2.0.0"; bundle_id = $BundleId
     timestamp_utc  = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
