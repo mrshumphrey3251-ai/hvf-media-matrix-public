@@ -127,6 +127,50 @@ try {
             Assert-ExitCodeZero -Actual $res.ExitCode
             Assert-OutputMatch -Actual $res.StdOut -Pattern "PASS:"
         }
+
+        It "fails closed when audit.recorder_state is DISABLED without a signed state-change record" {
+            $manifestPath = Join-Path $script:TempRoot "audit_disabled_unsigned.json"
+            $payload = '{"audit":{"recorder_state":"DISABLED"},"manual_clearance":{"clearance_rationale":"Witnessed HOLD verification pending"}}'
+            $payload | Set-Content -LiteralPath $manifestPath -NoNewline
+
+            $res = Invoke-ValidatorSubprocess -ManifestPath $manifestPath
+
+            Assert-ExitCodeNotZero -Actual $res.ExitCode
+            Assert-OutputMatch -Actual ($res.StdErr + $res.StdOut) -Pattern "FAIL_HOLD:"
+        }
+
+        It "passes when audit.recorder_state is DISABLED with a valid signed state-change record" {
+            $manifestPath = Join-Path $script:TempRoot "audit_disabled_signed.json"
+            $payload = '{"audit":{"recorder_state":"DISABLED","signed_state_change_record":{"record_id":"SCR-AUDIT-01","signer":"witness-operator","sha256":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"}},"manual_clearance":{"clearance_rationale":"Witnessed HOLD verification pending"}}'
+            $payload | Set-Content -LiteralPath $manifestPath -NoNewline
+
+            $res = Invoke-ValidatorSubprocess -ManifestPath $manifestPath
+
+            Assert-ExitCodeZero -Actual $res.ExitCode
+            Assert-OutputMatch -Actual $res.StdOut -Pattern "PASS:"
+        }
+
+        It "fails closed when gate_policy.recorder_state is DISABLED without a signed state-change record" {
+            $manifestPath = Join-Path $script:TempRoot "gate_policy_disabled_unsigned.json"
+            $payload = '{"gate_policy":{"recorder_state":"DISABLED","manual_clearance":{"clearance_rationale":"Witnessed HOLD verification pending"}}}'
+            $payload | Set-Content -LiteralPath $manifestPath -NoNewline
+
+            $res = Invoke-ValidatorSubprocess -ManifestPath $manifestPath
+
+            Assert-ExitCodeNotZero -Actual $res.ExitCode
+            Assert-OutputMatch -Actual ($res.StdErr + $res.StdOut) -Pattern "FAIL_HOLD:"
+        }
+
+        It "passes when gate_policy.recorder_state is DISABLED with a valid signed state-change record" {
+            $manifestPath = Join-Path $script:TempRoot "gate_policy_disabled_signed.json"
+            $payload = '{"gate_policy":{"recorder_state":"DISABLED","manual_clearance":{"clearance_rationale":"Witnessed HOLD verification pending"},"signed_state_change_record":{"record_id":"SCR-GATE-01","approved_by":"witness-operator","signature":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"}}}'
+            $payload | Set-Content -LiteralPath $manifestPath -NoNewline
+
+            $res = Invoke-ValidatorSubprocess -ManifestPath $manifestPath
+
+            Assert-ExitCodeZero -Actual $res.ExitCode
+            Assert-OutputMatch -Actual $res.StdOut -Pattern "PASS:"
+        }
     }
 }
 finally {
