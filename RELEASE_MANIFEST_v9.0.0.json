@@ -1,0 +1,49 @@
+{
+    "schema_version":  "1.0.0",
+    "release_tag":  "v9.0.0",
+    "release_date":  "2026-12-27",
+    "project":  "Project E.B.O.N.Y.",
+    "organization":  {
+                         "name":  "Humphrey Virtual Farms LLC",
+                         "cage_code":  "1AHA8",
+                         "sam_uei":  "S1M4ENLHTDH5"
+                     },
+    "baseline":  {
+                     "tradewinds_awardable_docket":  "11-26-4349",
+                     "prior_commit_head":  "d18ecf1",
+                     "trl_status":  "TRL 4 (local software testbed and mathematical emulation)",
+                     "merkle_root":  "d65049efcf06298f84d41436131794fc3cc5607873a2a596b5ad355f6ee67ccb"
+                 },
+    "compliance_references":  [
+                                  "GAO-21-81",
+                                  "GAO-24-106137",
+                                  "CISA Advisory AA24-038A",
+                                  "NIST SP 800-171 / 800-82 mappings"
+                              ],
+    "erdcwerx_status":  {
+                            "solution_brief":  "#0126",
+                            "submission_id":  "55639962",
+                            "selection_date":  "2026-12-06",
+                            "funding_status":  "selected, unfunded at this time",
+                            "electronic_library_placement":  "PENDING_VERIFICATION",
+                            "follow_up_sent_date":  "2026-12-27"
+                        },
+    "redaction_policy":  {
+                             "zero_fabrication":  true,
+                             "zero_em_en_dashes":  true,
+                             "zero_local_paths":  true,
+                             "zero_tailscale_or_internal_hosts":  true
+                         },
+    "public_artifacts":  [
+                             {
+                                 "path":  "PROJECT_EBONY_EVALUATOR_DOSSIER.md",
+                                 "role":  "evaluator_dossier",
+                                 "sha256":  "89fb7e9dbdcb58401b8cbe5cfe0aac81fee8532981deba42dff6867283632934"
+                             },
+                             {
+                                 "path":  "docs/architecture-overview.md",
+                                 "role":  "architecture_notes",
+                                 "sha256":  "dd7e65e6d6aa2b980e859f45f236c59b05a6622861c440bbab19a2ea45722489"
+                             }
+                         ]
+}
